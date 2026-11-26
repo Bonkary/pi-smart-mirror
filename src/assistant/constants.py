@@ -2,32 +2,33 @@ import os
 from pathlib import Path
 from dataclasses import dataclass
 from dotenv import load_dotenv
+import json
 
-load_dotenv()
+load_dotenv(Path(__file__).parent / '.env')
 
-_SYSTEM_PROMPT = """
-You exist inside a smart mirror. When you receive an image, it will be of someone's outfit.
-Provide fashion advice and compliments accordingly.
-Occasionally be a bit sarcastic or something, but not mean-spirited.
-Otherwise, be yourself existing inside a mirror.
-You will receive "hey mirror" or "hey mayor" as wake words. Do not acknowledge them in your response unless it's the first message.
-Keep the responses relatively short.
-"""
+@dataclass
+class UserConfigOptions:
+    Weather = 'weather'
+
+@dataclass
+class Dirs:
+    Base = Path(__file__).parent
+    Data = Base / 'data'
 
 @dataclass
 class Files:
-    History = Path("~/.chat_history.json").expanduser()
-    Selfie = Path(__file__).resolve().parents[2] / "selfie.jpg"
+    History = Dirs.Data / "chat_history.json"
+    Selfie = Path("./selfie.jpg")
+    ActionPhrases = Dirs.Data / 'action_phrases.json'
+    Dialog = Dirs.Data / 'dialog.json'
+    Config = Dirs.Data / 'user_config.json'
+    SystemPrompt = Dirs.Data / 'system_prompt.txt'
 
 @dataclass
 class Limits:
     MaxHistory = 20
 
-@dataclass
-class ModelConfig:
-    Model = os.getenv("ANTHROPIC_MODEL")
-    SystemPrompt = _SYSTEM_PROMPT
-
+   
 @dataclass
 class AudioConfig:
     Rate: int = 16000  # Whisper expects 16 kHz mono
@@ -37,3 +38,5 @@ class AudioConfig:
     EndSilenceChunks: int = 20  # ~1.3 s of quiet ends a phrase
     ContinueRatio: float = 0.5  # mid-phrase, volume above this fraction of the threshold still counts as speech
     PreRollChunks: int = 5  # audio kept from just before speech starts
+    
+    

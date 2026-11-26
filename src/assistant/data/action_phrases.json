@@ -1,0 +1,24 @@
+{
+    "photo": [
+        "how do i look",
+        "what do you think",
+        "hows my outfit",
+        "what about now",
+        "how about now",
+        "take a photo",
+        "take a look",
+        "am i dressed",
+        "do i look",
+        "take a look"
+    ],
+    "wake": [
+        "hey mirror",
+        "hey mayor",
+        "hello mirror",
+        "hello mayor"
+    ],
+    "weather": [
+        "whats the weather",
+        "hows the weather"
+    ]
+}

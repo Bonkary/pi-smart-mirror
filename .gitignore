@@ -5,6 +5,9 @@
 *.png
 *.PNG
 *.mp3
+user_config.json
+chat_history.json
+weather.json
 
 ## Directories
 .vscode/

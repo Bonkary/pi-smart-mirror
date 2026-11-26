@@ -1,0 +1,23 @@
+{
+    "checking_out": [
+        "Hmmm give me a second to look...",
+        "Let me check you out really quick.",
+        "One Just a moment, analyzing your style...",
+        "Let me look",
+        "Okay, let me think",
+        "Give me a moment to assess your look...",
+        "Okay let me think"
+    ],
+    
+    "failed_photo": [
+        "Oops, I couldn't take a photo this time. Try again?",
+        "Ahhh, I failed to take a photo. I'm sorry!",
+        "I failed to take a photo. If this persists, let Zachary know. It's his job to fix it."
+    ],
+
+    "no_camera": [
+        "I can't see you right now, my camera isn't connected.",
+        "Sorry, my camera isn't hooked up, so I can't take a look.",
+        "I'd love to see, but I don't have a camera connected right now."
+    ]
+}
