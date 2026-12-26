@@ -1,3 +1,6 @@
 {
-    "city": "New York"
+    "city": "New York",
+    "voice": {
+        "name": "en-US-Chirp3-HD-Kore"
+    }
 }

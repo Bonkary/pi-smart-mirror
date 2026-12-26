@@ -1,0 +1,16 @@
+{
+	"folders": [
+		{
+			"path": "."
+		},
+		{
+			"path": "../../PiSideMirror"
+		},
+		{
+			"path": "../../PiSideMirror-OS"
+		}
+	],
+	"settings": {
+		"python.languageServer": "Pylance"
+	}
+}

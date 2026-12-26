@@ -7,20 +7,15 @@ from constants import *
 from dotenv import load_dotenv
 from PIL import Image, ImageOps
 from random import randrange
-from pyt2s.services import streamlabs
 import pygame
 import string
 from config import UserConfig, ModelConfig
+from voice import make_speech
 import requests
 
 load_dotenv(Path(__file__).parent / '.env')
 
 type _UserInput = str
-
-try:
-    from picamera2 import Picamera2
-except ImportError:  # picamera2 isn't installed (e.g. not on a Pi)
-    Picamera2 = None
 
 def _load_history() -> list[dict]:
     """Recover the saved conversation, or start fresh if there is none or it's unreadable."""
@@ -53,7 +48,8 @@ def _selfie_block() -> dict:
     """Load the selfie as an API image block, shrunk to fit the API's size limit."""
     with Image.open(Files.Selfie) as img:
         img = ImageOps.exif_transpose(img).convert("RGB")
-        img.thumbnail((400, 400))  # the API downscales anything larger anyway
+        # keeps enough detail for patterns and textures; the API only shrinks images over ~1568 px itself
+        img.thumbnail((Limits.MaxImageSide, Limits.MaxImageSide))
         buf = io.BytesIO()
         img.save(buf, format="JPEG", quality=85)
     return {
@@ -106,60 +102,43 @@ def is_awakened(text: _UserInput) -> bool:
     else:
         return False
 
-def open_camera():
-    """Start the camera, or return None if there isn't one so the chatbot can run without it."""
-    if Picamera2 is None:
-        print("Camera unavailable: picamera2 is not installed")
-        return None
-    camera = None
+def _mixer_ready() -> bool:
+    """Start the mixer if it isn't running. pygame.init() hides mixer failures, so the real reason is printed here."""
+    if pygame.mixer.get_init():
+        return True
     try:
-        camera = Picamera2()
-        camera.start()
-        return camera
-    except Exception as err:  # no camera connected, or it's in use / failed to start
-        print(f"Camera unavailable: {err}")
-        if camera is not None:
-            try:
-                camera.close()
-            except Exception:
-                pass
-        return None
+        pygame.mixer.init()
+        return True
+    except pygame.error as err:
+        print(f"Can't play audio, no usable output device: {err}")
+        return False
 
-def close_camera(camera) -> None:
-    if camera is None:
+def play_checking_out() -> None:
+    """Say a "give me a second" line while the AI looks at the photo. Failing here shouldn't stop the reply."""
+    if not _mixer_ready():
         return
     try:
-        camera.stop()
-        camera.close()
-    except Exception as err:
-        print(err)
-
-def take_photo(camera) -> bool:
-    try:
-        camera.capture_file("selfie.jpg")
-
-        # Let user know that the AI is working. Just as a "give me a second" thing.
         randomIndex = randrange(len(ModelConfig.PresetDialog.CheckingOut))
-        ttsData = streamlabs.requestTTS(ModelConfig.PresetDialog.CheckingOut[randomIndex], streamlabs.Voice.Kendra)
+        ttsData = make_speech(ModelConfig.PresetDialog.CheckingOut[randomIndex])
+        if ttsData is None:
+            return
         with open("response.mp3", "wb") as f:
             f.write(ttsData)
-        sound = pygame.mixer.Sound("response.mp3")
-        sound.play()
-
-        return True
-    
+        pygame.mixer.Sound("response.mp3").play()
     except Exception as err:
         print(err)
-        return False
-    
-def play_response(response: str) -> pygame.mixer.Sound:
+
+def play_response(response: str) -> None:
+    """Say the response out loud. With no working speaker it's only printed."""
     print('RESPONSE: ', response)
-    ttsData = streamlabs.requestTTS(response, streamlabs.Voice.Kendra)
+    if not _mixer_ready():
+        return
+    ttsData = make_speech(response)
+    if ttsData is None:
+        return
     with open("response.mp3", "wb") as f:
         f.write(ttsData)
-    sound = pygame.mixer.Sound("response.mp3")
-    sound.play()
-    return sound
+    pygame.mixer.Sound("response.mp3").play()
 
 def determine_action(text: _UserInput) -> str:
     compareText = text.translate(str.maketrans("", "", string.punctuation)).lower()

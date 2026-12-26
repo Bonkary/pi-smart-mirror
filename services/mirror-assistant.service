@@ -1,0 +1,16 @@
+[Unit]
+Description=Claude AI Assistant
+After=sound.target
+
+[Service]
+Type=simple
+ExecStart=/venv/mirror/bin/python -u /home/pi/assistant/main.py
+Restart=on-failure
+User=pi
+WorkingDirectory=/home/pi/assistant
+TimeoutStopSec=1
+KillMode=mixed
+SendSIGKILL=yes
+
+[Install]
+WantedBy=multi-user.target

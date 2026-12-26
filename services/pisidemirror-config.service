@@ -1,0 +1,20 @@
+# Runs the config site at boot. Install with:
+#   sed "s/USERNAME/$USER/g" pisidemirror-config.service | sudo tee /etc/systemd/system/pisidemirror-config.service
+#   sudo systemctl daemon-reload && sudo systemctl enable --now pisidemirror-config
+# Change the paths below if the project isn't in ~/PiSideMirror.
+
+[Unit]
+Description=PiSideMirror config website
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=pi
+WorkingDirectory=/home/pi/PiSideMirror/config_site
+ExecStart=/usr/bin/python3 /home/pi/PiSideMirror/config_site/server.py --port 8080
+# Uncomment and set to require a password when opening the site
+#Environment=CONFIG_SITE_PASSWORD=change-me
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

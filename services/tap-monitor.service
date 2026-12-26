@@ -1,0 +1,14 @@
+[Unit]
+Description=Listen for Taps on the ADXL345
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/venv/mirror/bin/python -u /home/pi/tap_monitor/main.py
+Restart=on-failure
+RestartSec=3
+User=pi
+WorkingDirectory=/home/pi/tap_monitor
+
+[Install]
+WantedBy=multi-user.target

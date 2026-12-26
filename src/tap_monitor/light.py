@@ -1,8 +1,5 @@
 """
-Toggle the mirror's WS281x LED strip on/off with a double tap on the ADXL345.
-
-Tap detection comes from ../tap_function/main.py; this script only drives the
-LEDs (via rpi_ws281x) and flips them each time a double tap is reported.
+The mirror's WS281x LED strip (driven via rpi_ws281x). main.py toggles it on a double tap.
 
 Wiring (change the settings below if yours differ):
     Strip DIN -> GPIO10 / MOSI (pin 19) - SPI; through a 3.3 V -> 5 V level shifter if you have one
@@ -22,17 +19,13 @@ One-time setup on the Pi for SPI:
     #     core_freq_min=250
     # then reboot
 
-Run with:
-    /venv/mirror/bin/python -u main.py
-Options: --debug and --threshold are passed through to the tap listener.
+Check the strip on its own with:
+    /venv/mirror/bin/python -u light.py    # cycles red, green, blue, white for 2 s each
 """
 
-import argparse
-import importlib.util
 import os
 import sys
 import time
-from pathlib import Path
 from rpi_ws281x import PixelStrip, Color
 
 # ---- LED strip configuration -------------------------------------------------
@@ -47,19 +40,19 @@ ledChannel = 0         # 0 for GPIO18/GPIO10, 1 for GPIO13/19
 onColor = Color(255, 255, 255)  # colour when the light is on (r, g, b)
 offColor = Color(0, 0, 0)
 
-# ---- Load the tap listener from ../tap_function/main.py ----------------------
-_tapPath = Path(__file__).resolve().parent.parent / "tap_function" / "main.py"
-_tapSpec = importlib.util.spec_from_file_location("tap_function", _tapPath)
-tap = importlib.util.module_from_spec(_tapSpec)
-_tapSpec.loader.exec_module(tap)
-
 
 class Light:
     def __init__(self):
+        # PWM/PCM pins need root for /dev/mem; failing later in rpi_ws281x ends in a segfault
+        if ledPin != 10 and os.geteuid() != 0:
+            raise PermissionError("rpi_ws281x needs root to drive GPIO{}. Run: sudo {} {}".format(
+                ledPin, sys.executable, " ".join(sys.argv)))
+
         self.strip = PixelStrip(ledCount, ledPin, ledFreqHz, ledDma, ledInvert, ledBrightness, ledChannel)
         self.strip.begin()
         self.isOn = False
         self.fill(offColor)
+        print("LED strip started: {} LEDs on GPIO{}, brightness {}/255".format(ledCount, ledPin, ledBrightness), flush=True)
 
     def fill(self, color: int) -> None:
         for index in range(self.strip.numPixels()):
@@ -77,33 +70,13 @@ class Light:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Toggle the LED strip on each double tap.")
-    parser.add_argument("--debug", action="store_true", help="show the tap listener's debug output")
-    parser.add_argument("--threshold", type=float, help="tap threshold in g (default {:.2f})".format(tap.tapThreshold * 0.0625))
-    parser.add_argument("--test", action="store_true",
-                        help="skip tap detection: cycle red, green, blue, white for 2 s each, then exit")
-    args = parser.parse_args()
-    if args.debug:
-        tap.debugMode = True
-    if args.threshold is not None:
-        tap.tapThreshold = max(1, min(255, round(args.threshold / 0.0625)))
-
-    # PWM/PCM pins need root for /dev/mem; failing later in rpi_ws281x ends in a segfault
-    if ledPin != 10 and os.geteuid() != 0:
-        sys.exit("rpi_ws281x needs root to drive GPIO{}. Run: sudo {} {}".format(
-            ledPin, sys.executable, " ".join(sys.argv)))
-
     light = Light()
-    print("LED strip started: {} LEDs on GPIO{}, brightness {}/255".format(ledCount, ledPin, ledBrightness), flush=True)
     try:
-        if args.test:
-            for name, color in (("red", Color(255, 0, 0)), ("green", Color(0, 255, 0)),
-                                ("blue", Color(0, 0, 255)), ("white", onColor)):
-                print("Test:", name, flush=True)
-                light.fill(color)
-                time.sleep(2)
-        else:
-            tap.listen(on_double_tap=light.toggle)
+        for name, color in (("red", Color(255, 0, 0)), ("green", Color(0, 255, 0)),
+                            ("blue", Color(0, 0, 255)), ("white", onColor)):
+            print("Test:", name, flush=True)
+            light.fill(color)
+            time.sleep(2)
     except KeyboardInterrupt:
         pass
     finally:

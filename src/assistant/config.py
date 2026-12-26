@@ -39,7 +39,7 @@ class ModelConfig:
 
     @dataclass
     class Actions:
-        Photo = "photo",
+        Photo = "photo"
         Weather = "weather"
         Conversation = "conversation"
 

@@ -1,0 +1,16 @@
+[Unit]
+Description=Smart Mirror GUI
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/home/pi/PiSideMirror/run.sh
+Restart=on-failure
+User=pi
+WorkingDirectory=/home/pi/PiSideMirror
+TimeoutStopSec=1
+KillMode=mixed
+SendSIGKILL=yes
+
+[Install]
+WantedBy=multi-user.target

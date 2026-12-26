@@ -12,6 +12,7 @@ import time
 from pyt2s.services import streamlabs
 from config import UserConfig, ModelConfig
 import audio
+import camera
 from random import randrange
 
 load_dotenv(Path(__file__).parent / '.env')
@@ -20,8 +21,6 @@ if __name__ == "__main__":
     print("Setting up audio...")
     recognizer = sr.Recognizer()
     stream = audio.open_mic()
-    print("Setting up camera...")
-    camera = ai.open_camera()  # None if no camera is connected; the chatbot still works
     response = ""
 
     # Sample the room for the first second to set the speech threshold
@@ -84,12 +83,13 @@ if __name__ == "__main__":
                             action = ai.determine_action(text)
                             match action:
                                 case ModelConfig.Actions.Photo:
-                                    if camera is None:
-                                        camera = ai.open_camera()  # it may have been plugged in since startup
-                                    if camera is None:
+                                    # Webcam only runs for the photo, so its light isn't on all the time
+                                    webcam = camera.open_camera()  # None if no webcam is connected
+                                    if webcam is None:
                                         randIndex = randrange(len(ModelConfig.PresetDialog.NoCamera))
                                         response = ModelConfig.PresetDialog.NoCamera[randIndex]
-                                    elif ai.take_photo(camera):
+                                    elif camera.take_photo(webcam, Files.Selfie):
+                                        ai.play_checking_out()
                                         if 'weather' in text.lower():
                                             weatherInfo = ai.get_weather()
                                             if weatherInfo:
@@ -126,4 +126,3 @@ if __name__ == "__main__":
     finally:
         stream.stop()
         stream.close()
-        ai.close_camera(camera)
